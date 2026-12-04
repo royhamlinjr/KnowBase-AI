@@ -26,12 +26,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col bg-zinc-50 text-zinc-900">
         <header className="border-b border-zinc-200 bg-white">
           <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6 lg:px-8">
-            <span className="text-base font-semibold tracking-tight text-zinc-900">
+            <a href="/" className="text-base font-semibold tracking-tight text-zinc-900">
               KnowBase AI
-            </span>
-            <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-600">
-              MVP Shell
-            </span>
+            </a>
+            <nav className="flex items-center gap-4 text-sm font-medium text-zinc-600">
+              <a href="/login" className="hover:text-zinc-900">
+                Log in
+              </a>
+              <a
+                href="/register"
+                className="rounded-lg bg-zinc-900 px-3 py-1.5 text-white hover:bg-zinc-800"
+              >
+                Register
+              </a>
+            </nav>
           </div>
         </header>
         <div className="flex-1">{children}</div>
