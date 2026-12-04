@@ -9,6 +9,11 @@ class Settings(BaseSettings):
     frontend_url: str = "http://localhost:3000"
 
     database_url: str | None = None
+
+    jwt_secret_key: str | None = None
+    jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = 60
+
     embedding_model: str = "gemini-embedding-001"
     embedding_dimensions: int = 768
 
