@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     environment: str = "development"
     frontend_url: str = "http://localhost:3000"
 
-    database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/knowbase"
+    database_url: str | None = None
     embedding_model: str = "gemini-embedding-001"
     embedding_dimensions: int = 768
 
