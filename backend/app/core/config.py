@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     gemini_api_key: str | None = None
     embedding_model: str = "gemini-embedding-001"
     embedding_dimensions: int = 768
+    rag_top_k: int = 5
 
     model_config = SettingsConfigDict(
         env_file=".env",
