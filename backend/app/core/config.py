@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     r2_secret_access_key: str | None = None
     r2_region: str = "auto"
 
+    gemini_api_key: str | None = None
     embedding_model: str = "gemini-embedding-001"
     embedding_dimensions: int = 768
 
