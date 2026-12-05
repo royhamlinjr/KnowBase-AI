@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import { DocumentItem, DocumentStatus } from "@/lib/api";
 
 type DocumentListProps = {
@@ -9,11 +12,11 @@ type DocumentListProps = {
   onDelete: (documentId: string) => Promise<void>;
 };
 
-const STATUS_STYLES: Record<DocumentStatus, string> = {
-  pending: "bg-amber-50 text-amber-800 border-amber-200",
-  processing: "bg-blue-50 text-blue-800 border-blue-200",
-  completed: "bg-emerald-50 text-emerald-800 border-emerald-200",
-  failed: "bg-red-50 text-red-800 border-red-200",
+const STATUS_BADGE: Record<DocumentStatus, "neutral" | "indigo" | "success" | "error"> = {
+  pending: "neutral",
+  processing: "indigo",
+  completed: "success",
+  failed: "error",
 };
 
 function formatBytes(bytes: number): string {
@@ -38,32 +41,28 @@ export function DocumentList({ documents, onDelete }: DocumentListProps) {
 
   if (documents.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-8 text-center text-sm text-zinc-600">
+      <Card className="p-8 text-center text-sm text-[var(--text-secondary)]">
         No documents uploaded yet. Upload a PDF, DOCX, or TXT file above to get started.
-      </div>
+      </Card>
     );
   }
 
   return (
-    <div className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white shadow-xs">
+    <Card className="divide-y divide-[var(--border-color)]">
       {documents.map((doc) => (
         <div
           key={doc.id}
-          className="flex flex-wrap items-center justify-between gap-4 p-4"
+          className="flex flex-wrap items-center justify-between gap-4 p-4 transition-colors hover:bg-[var(--bg-secondary)]/40"
         >
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="truncate text-sm font-medium text-zinc-900">
+              <span className="truncate text-sm font-medium text-[var(--text-primary)]">
                 {doc.filename}
               </span>
-              <span
-                className={`rounded-full border px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[doc.status]}`}
-              >
-                {doc.status}
-              </span>
+              <Badge variant={STATUS_BADGE[doc.status]}>{doc.status}</Badge>
             </div>
 
-            <div className="mt-1 flex flex-wrap gap-3 text-xs text-zinc-500">
+            <div className="mt-1 flex flex-wrap gap-3 text-xs text-[var(--text-secondary)]">
               <span>{doc.file_type.toUpperCase()}</span>
               <span>{formatBytes(doc.file_size)}</span>
               {doc.page_count !== null && <span>{doc.page_count} pages</span>}
@@ -71,42 +70,45 @@ export function DocumentList({ documents, onDelete }: DocumentListProps) {
             </div>
 
             {doc.status === "failed" && doc.error_message && (
-              <p className="mt-1.5 text-xs text-red-600">{doc.error_message}</p>
+              <p className="mt-1.5 text-xs text-[var(--error)]">{doc.error_message}</p>
             )}
           </div>
 
           <div className="flex items-center gap-2">
             {confirmingId === doc.id ? (
               <>
-                <button
+                <Button
                   type="button"
+                  variant="danger"
+                  size="sm"
                   disabled={deletingId === doc.id}
                   onClick={() => handleConfirmDelete(doc.id)}
-                  className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-60"
                 >
                   {deletingId === doc.id ? "Deleting..." : "Confirm"}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   disabled={deletingId === doc.id}
                   onClick={() => setConfirmingId(null)}
-                  className="rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100"
                 >
                   Cancel
-                </button>
+                </Button>
               </>
             ) : (
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => setConfirmingId(doc.id)}
-                className="rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100"
               >
                 Delete
-              </button>
+              </Button>
             )}
           </div>
         </div>
       ))}
-    </div>
+    </Card>
   );
 }

@@ -2,6 +2,7 @@
 
 import { ChangeEvent, useRef, useState } from "react";
 
+import { Card } from "@/components/ui/Card";
 import { ApiError, DocumentItem, uploadDocumentWithProgress } from "@/lib/api";
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -63,16 +64,18 @@ export function DocumentUpload({ onUploaded }: DocumentUploadProps) {
   }
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-xs">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <Card className="p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-dashed border-[var(--border-color)] bg-[var(--bg-secondary)]/50 p-5">
         <div>
-          <h2 className="text-base font-semibold text-zinc-900">Upload Document</h2>
-          <p className="mt-1 text-sm text-zinc-600">
+          <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+            Upload Document
+          </h2>
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">
             Supported formats: PDF, DOCX, TXT (max 10 MB).
           </p>
         </div>
 
-        <label className="cursor-pointer rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800">
+        <label className="cursor-pointer rounded-lg bg-gradient-to-r from-[var(--accent-primary)] to-[var(--accent-secondary)] px-4 py-2 text-sm font-medium text-white shadow-xs transition-opacity hover:opacity-95">
           {uploading ? `Uploading ${progress}%...` : "Choose file"}
           <input
             ref={inputRef}
@@ -87,9 +90,9 @@ export function DocumentUpload({ onUploaded }: DocumentUploadProps) {
 
       {uploading && (
         <div className="mt-4">
-          <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-200">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-secondary)]">
             <div
-              className="h-full bg-zinc-900 transition-all duration-150"
+              className="h-full bg-gradient-to-r from-[var(--accent-primary)] to-[var(--accent-secondary)] transition-all duration-150"
               style={{ width: `${progress}%` }}
             />
           </div>
@@ -99,11 +102,11 @@ export function DocumentUpload({ onUploaded }: DocumentUploadProps) {
       {error && (
         <div
           role="alert"
-          className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+          className="mt-4 rounded-lg border border-[var(--error)]/30 bg-[var(--error)]/10 px-3 py-2 text-sm text-[var(--error)]"
         >
           {error}
         </div>
       )}
-    </div>
+    </Card>
   );
 }

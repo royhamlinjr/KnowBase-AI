@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useState } from "react";
 
-import { PageContainer } from "@/components/PageContainer";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
 import { ApiError, loginUser } from "@/lib/api";
 import { setToken } from "@/lib/auth";
 
@@ -15,6 +18,7 @@ function LoginForm() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -42,14 +46,23 @@ function LoginForm() {
   }
 
   return (
-    <div className="mx-auto max-w-md rounded-xl border border-zinc-200 bg-white p-6 shadow-xs">
-      <h1 className="text-xl font-semibold text-zinc-900">Log in</h1>
-      <p className="mt-1 text-sm text-zinc-600">
-        Sign in to your KnowBase AI account.
+    <Card className="w-full max-w-md p-6 sm:p-8">
+      <div className="flex items-center gap-2.5">
+        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[var(--accent-primary)] to-[var(--accent-secondary)] text-sm font-bold text-white">
+          K
+        </span>
+        <span className="text-base font-semibold tracking-tight">KnowBase AI</span>
+      </div>
+
+      <h1 className="mt-5 text-xl font-semibold text-[var(--text-primary)]">
+        Welcome back
+      </h1>
+      <p className="mt-1 text-sm text-[var(--text-secondary)]">
+        Sign in to your KnowBase AI workspace.
       </p>
 
       {justRegistered && (
-        <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+        <div className="mt-4 rounded-lg border border-[var(--success)]/30 bg-[var(--success)]/10 px-3 py-2 text-sm text-[var(--success)]">
           Account created. Please log in with your email and password.
         </div>
       )}
@@ -57,7 +70,7 @@ function LoginForm() {
       {error && (
         <div
           role="alert"
-          className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+          className="mt-4 rounded-lg border border-[var(--error)]/30 bg-[var(--error)]/10 px-3 py-2 text-sm text-[var(--error)]"
         >
           {error}
         </div>
@@ -65,62 +78,71 @@ function LoginForm() {
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         <div>
-          <label htmlFor="email" className="block text-sm font-medium text-zinc-700">
+          <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]">
             Email
           </label>
-          <input
+          <Input
             id="email"
             type="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
-            className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
           />
         </div>
 
         <div>
-          <label htmlFor="password" className="block text-sm font-medium text-zinc-700">
+          <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]">
             Password
           </label>
-          <input
-            id="password"
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Your password"
-            className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
-          />
+          <div className="relative">
+            <Input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Your password"
+              className="pr-14"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              {showPassword ? "Hide" : "Show"}
+            </button>
+          </div>
         </div>
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60"
-        >
+        <Button type="submit" disabled={loading} className="w-full">
           {loading ? "Signing in..." : "Log in"}
-        </button>
+        </Button>
       </form>
 
-      <p className="mt-4 text-center text-sm text-zinc-600">
+      <p className="mt-5 text-center text-sm text-[var(--text-secondary)]">
         Need an account?{" "}
-        <Link href="/register" className="font-medium text-zinc-900 underline">
+        <Link href="/register" className="font-medium text-[var(--accent-primary)] hover:underline">
           Register
         </Link>
       </p>
-    </div>
+    </Card>
   );
 }
 
 export default function LoginPage() {
   return (
-    <main className="py-12">
-      <PageContainer>
-        <Suspense fallback={<div className="mx-auto max-w-md text-sm text-zinc-500">Loading...</div>}>
-          <LoginForm />
-        </Suspense>
-      </PageContainer>
-    </main>
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-[var(--bg-main)] p-4">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-[radial-gradient(ellipse_at_top,rgba(109,74,255,0.14),transparent_70%)]"
+      />
+      <div className="absolute right-4 top-4">
+        <ThemeToggle />
+      </div>
+      <Suspense fallback={<div className="text-sm text-[var(--text-secondary)]">Loading...</div>}>
+        <LoginForm />
+      </Suspense>
+    </div>
   );
 }

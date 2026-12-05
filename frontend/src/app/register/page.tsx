@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 
-import { PageContainer } from "@/components/PageContainer";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
 import { ApiError, registerUser } from "@/lib/api";
 
 export default function RegisterPage() {
@@ -12,6 +15,7 @@ export default function RegisterPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -44,86 +48,104 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="py-12">
-      <PageContainer>
-        <div className="mx-auto max-w-md rounded-xl border border-zinc-200 bg-white p-6 shadow-xs">
-          <h1 className="text-xl font-semibold text-zinc-900">Create an account</h1>
-          <p className="mt-1 text-sm text-zinc-600">
-            Register to access your private KnowBase AI workspace.
-          </p>
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-[var(--bg-main)] p-4">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-[radial-gradient(ellipse_at_top,rgba(109,74,255,0.14),transparent_70%)]"
+      />
+      <div className="absolute right-4 top-4">
+        <ThemeToggle />
+      </div>
 
-          {error && (
-            <div
-              role="alert"
-              className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
-            >
-              {error}
-            </div>
-          )}
+      <Card className="w-full max-w-md p-6 sm:p-8">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[var(--accent-primary)] to-[var(--accent-secondary)] text-sm font-bold text-white">
+            K
+          </span>
+          <span className="text-base font-semibold tracking-tight">KnowBase AI</span>
+        </div>
 
-          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-            <div>
-              <label htmlFor="full_name" className="block text-sm font-medium text-zinc-700">
-                Full name (optional)
-              </label>
-              <input
-                id="full_name"
-                type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Jane Doe"
-                className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
-              />
-            </div>
+        <h1 className="mt-5 text-xl font-semibold text-[var(--text-primary)]">
+          Create an account
+        </h1>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">
+          Register to access your private KnowBase AI workspace.
+        </p>
 
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-zinc-700">
-                Email
-              </label>
-              <input
-                id="email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
-              />
-            </div>
+        {error && (
+          <div
+            role="alert"
+            className="mt-4 rounded-lg border border-[var(--error)]/30 bg-[var(--error)]/10 px-3 py-2 text-sm text-[var(--error)]"
+          >
+            {error}
+          </div>
+        )}
 
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-zinc-700">
-                Password
-              </label>
-              <input
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <div>
+            <label htmlFor="full_name" className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]">
+              Full name (optional)
+            </label>
+            <Input
+              id="full_name"
+              type="text"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder="Jane Doe"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]">
+              Email
+            </label>
+            <Input
+              id="email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]">
+              Password
+            </label>
+            <div className="relative">
+              <Input
                 id="password"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 required
                 minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="At least 8 characters"
-                className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
+                className="pr-14"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
             </div>
+          </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {loading ? "Creating account..." : "Create account"}
-            </button>
-          </form>
+          <Button type="submit" disabled={loading} className="w-full">
+            {loading ? "Creating account..." : "Create account"}
+          </Button>
+        </form>
 
-          <p className="mt-4 text-center text-sm text-zinc-600">
-            Already have an account?{" "}
-            <Link href="/login" className="font-medium text-zinc-900 underline">
-              Log in
-            </Link>
-          </p>
-        </div>
-      </PageContainer>
-    </main>
+        <p className="mt-5 text-center text-sm text-[var(--text-secondary)]">
+          Already have an account?{" "}
+          <Link href="/login" className="font-medium text-[var(--accent-primary)] hover:underline">
+            Log in
+          </Link>
+        </p>
+      </Card>
+    </div>
   );
 }

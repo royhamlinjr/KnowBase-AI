@@ -1,10 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 
-import { PageContainer } from "@/components/PageContainer";
+import { AppShell } from "@/components/AppShell";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
 import {
   ApiError,
   askInConversation,
@@ -24,27 +26,27 @@ function CitationBadges({ sources }: { sources: Citation[] }) {
   if (sources.length === 0) return null;
 
   return (
-    <div className="mt-3 border-t border-zinc-200 pt-2.5">
-      <div className="text-xs font-medium text-zinc-500">Sources</div>
+    <div className="mt-3 border-t border-[var(--border-color)] pt-2.5">
+      <div className="text-xs font-medium text-[var(--text-secondary)]">Sources</div>
       <div className="mt-1.5 flex flex-wrap gap-1.5">
         {sources.map((src, idx) => (
           <button
             key={`${src.document_id}-${src.location_label}-${idx}`}
             type="button"
             onClick={() => setExpandedIdx(expandedIdx === idx ? null : idx)}
-            className="rounded-md border border-zinc-300 bg-zinc-50 px-2 py-1 text-left text-xs text-zinc-700 hover:bg-zinc-100"
+            className="rounded-md border border-[var(--border-color)] bg-[var(--bg-secondary)] px-2.5 py-1 text-left text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]/50"
           >
             <span className="font-medium">{src.filename}</span>
-            <span className="text-zinc-500"> · {src.location_label}</span>
+            <span className="text-[var(--text-secondary)]"> · {src.location_label}</span>
           </button>
         ))}
       </div>
       {expandedIdx !== null && sources[expandedIdx] && (
-        <div className="mt-2 rounded-lg border border-zinc-200 bg-zinc-50 p-2.5 text-xs text-zinc-700">
-          <div className="font-medium text-zinc-900">
+        <div className="mt-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] p-3 text-xs text-[var(--text-primary)]">
+          <div className="font-medium">
             {sources[expandedIdx].filename} ({sources[expandedIdx].location_label})
           </div>
-          <p className="mt-1 italic text-zinc-600">
+          <p className="mt-1 italic text-[var(--text-secondary)]">
             &ldquo;{sources[expandedIdx].snippet}&rdquo;
           </p>
         </div>
@@ -184,170 +186,146 @@ export default function ChatPage() {
     }
   }
 
-  if (loadingList) {
-    return (
-      <main className="py-12">
-        <PageContainer>
-          <p className="text-sm text-zinc-600">Loading chat...</p>
-        </PageContainer>
-      </main>
-    );
-  }
-
   return (
-    <main className="py-8">
-      <PageContainer>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold text-zinc-900">Chat</h1>
-            <p className="text-sm text-zinc-600">
-              Ask questions answered strictly from your uploaded documents.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link
-              href="/documents"
-              className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-100"
-            >
-              Documents
-            </Link>
-            <Link
-              href="/dashboard"
-              className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-100"
-            >
-              Dashboard
-            </Link>
-          </div>
-        </div>
-
+    <AppShell title="AI Assistant">
+      <div className="mx-auto max-w-6xl space-y-4">
         {error && (
           <div
             role="alert"
-            className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+            className="rounded-lg border border-[var(--error)]/30 bg-[var(--error)]/10 px-3 py-2 text-sm text-[var(--error)]"
           >
             {error}
           </div>
         )}
 
-        <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
-          {/* Sidebar */}
-          <aside className="rounded-xl border border-zinc-200 bg-white p-4 shadow-xs">
-            <button
-              type="button"
-              onClick={handleNewConversation}
-              className="w-full rounded-lg bg-zinc-900 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-800"
-            >
-              + New Conversation
-            </button>
+        {loadingList ? (
+          <p className="text-sm text-[var(--text-secondary)]">Loading conversations...</p>
+        ) : (
+          <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
+            {/* Conversation History */}
+            <Card className="p-4">
+              <Button type="button" onClick={handleNewConversation} className="w-full">
+                + New Conversation
+              </Button>
 
-            <div className="mt-4 space-y-1.5">
-              {conversations.length === 0 ? (
-                <p className="text-xs text-zinc-500">No conversations yet.</p>
-              ) : (
-                conversations.map((conv) => (
-                  <div
-                    key={conv.id}
-                    className={`rounded-lg border p-2 text-sm ${
-                      activeId === conv.id
-                        ? "border-zinc-900 bg-zinc-50"
-                        : "border-transparent hover:bg-zinc-50"
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveId(conv.id);
-                        loadMessages(conv.id);
-                      }}
-                      className="block w-full truncate text-left font-medium text-zinc-900"
-                    >
-                      {conv.title}
-                    </button>
-
-                    <div className="mt-1 flex items-center justify-end gap-2">
-                      {confirmDeleteId === conv.id ? (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteConversation(conv.id)}
-                            className="text-xs font-medium text-red-600 hover:underline"
-                          >
-                            Confirm
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(null)}
-                            className="text-xs text-zinc-500 hover:underline"
-                          >
-                            Cancel
-                          </button>
-                        </>
-                      ) : (
+              <div className="mt-4 space-y-1.5">
+                {conversations.length === 0 ? (
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    No conversations yet.
+                  </p>
+                ) : (
+                  conversations.map((conv) => {
+                    const isActive = activeId === conv.id;
+                    return (
+                      <div
+                        key={conv.id}
+                        className={`rounded-lg border p-2.5 text-sm transition-colors ${
+                          isActive
+                            ? "border-[var(--accent-primary)]/40 bg-[var(--accent-primary)]/10"
+                            : "border-transparent hover:bg-[var(--bg-secondary)]"
+                        }`}
+                      >
                         <button
                           type="button"
-                          onClick={() => setConfirmDeleteId(conv.id)}
-                          className="text-xs text-zinc-400 hover:text-red-600"
+                          onClick={() => {
+                            setActiveId(conv.id);
+                            loadMessages(conv.id);
+                          }}
+                          className="block w-full truncate text-left font-medium text-[var(--text-primary)]"
                         >
-                          Delete
+                          {conv.title}
                         </button>
+
+                        <div className="mt-1 flex items-center justify-end gap-2">
+                          {confirmDeleteId === conv.id ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteConversation(conv.id)}
+                                className="text-xs font-medium text-[var(--error)] hover:underline"
+                              >
+                                Confirm
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(null)}
+                                className="text-xs text-[var(--text-secondary)] hover:underline"
+                              >
+                                Cancel
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(conv.id)}
+                              className="text-xs text-[var(--text-secondary)] hover:text-[var(--error)]"
+                            >
+                              Delete
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </Card>
+
+            {/* Chat Panel */}
+            <Card className="flex min-h-[520px] flex-col p-4 sm:p-5">
+              <div className="flex-1 space-y-4 overflow-y-auto pr-1">
+                {loadingMessages ? (
+                  <p className="text-sm text-[var(--text-secondary)]">Loading messages...</p>
+                ) : messages.length === 0 ? (
+                  <div className="flex h-full items-center justify-center text-center text-sm text-[var(--text-secondary)]">
+                    Ask a question about your uploaded documents to begin.
+                  </div>
+                ) : (
+                  messages.map((msg) => (
+                    <div
+                      key={msg.id}
+                      className={`rounded-xl p-4 text-sm ${
+                        msg.role === "user"
+                          ? "ml-auto max-w-[85%] bg-gradient-to-r from-[var(--accent-primary)] to-[var(--accent-secondary)] text-white"
+                          : "mr-auto max-w-[90%] border border-[var(--border-color)] bg-[var(--bg-secondary)]/60 text-[var(--text-primary)]"
+                      }`}
+                    >
+                      <div className="whitespace-pre-wrap leading-relaxed">
+                        {msg.content}
+                      </div>
+                      {msg.role === "assistant" && msg.sources && (
+                        <CitationBadges sources={msg.sources} />
                       )}
                     </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </aside>
+                  ))
+                )}
 
-          {/* Chat Panel */}
-          <section className="flex min-h-[480px] flex-col rounded-xl border border-zinc-200 bg-white p-4 shadow-xs">
-            <div className="flex-1 space-y-4 overflow-y-auto pr-1">
-              {loadingMessages ? (
-                <p className="text-sm text-zinc-500">Loading messages...</p>
-              ) : messages.length === 0 ? (
-                <div className="flex h-full items-center justify-center text-center text-sm text-zinc-500">
-                  Ask a question about your uploaded documents to begin.
-                </div>
-              ) : (
-                messages.map((msg) => (
-                  <div
-                    key={msg.id}
-                    className={`rounded-xl p-4 text-sm ${
-                      msg.role === "user"
-                        ? "ml-auto max-w-[85%] bg-zinc-900 text-white"
-                        : "mr-auto max-w-[90%] border border-zinc-200 bg-white text-zinc-900"
-                    }`}
-                  >
-                    <div className="whitespace-pre-wrap leading-relaxed">
-                      {msg.content}
-                    </div>
-                    {msg.role === "assistant" && msg.sources && (
-                      <CitationBadges sources={msg.sources} />
-                    )}
+                {sending && (
+                  <div className="mr-auto max-w-[90%] rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)]/60 p-4 text-sm text-[var(--text-secondary)]">
+                    Searching your documents and generating a cited answer...
                   </div>
-                ))
-              )}
-            </div>
+                )}
+              </div>
 
-            <form onSubmit={handleAsk} className="mt-4 flex gap-2 border-t border-zinc-200 pt-4">
-              <input
-                type="text"
-                value={question}
-                onChange={(e) => setQuestion(e.target.value)}
-                disabled={sending}
-                placeholder="Ask a question about your documents..."
-                className="flex-1 rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none disabled:bg-zinc-100"
-              />
-              <button
-                type="submit"
-                disabled={sending || !question.trim()}
-                className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60"
+              <form
+                onSubmit={handleAsk}
+                className="mt-4 flex gap-2 border-t border-[var(--border-color)] pt-4"
               >
-                {sending ? "Thinking..." : "Send"}
-              </button>
-            </form>
-          </section>
-        </div>
-      </PageContainer>
-    </main>
+                <Input
+                  type="text"
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                  disabled={sending}
+                  placeholder="Ask a question about your documents..."
+                />
+                <Button type="submit" disabled={sending || !question.trim()}>
+                  {sending ? "Thinking..." : "Send"}
+                </Button>
+              </form>
+            </Card>
+          </div>
+        )}
+      </div>
+    </AppShell>
   );
 }
