@@ -38,8 +38,23 @@ export default function DocumentsPage() {
       router.replace("/login");
       return;
     }
-    fetchDocuments();
-  }, [fetchDocuments, router]);
+    listDocuments()
+      .then((items) => {
+        setDocuments(items);
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        if (err instanceof ApiError && err.status === 401) {
+          clearToken();
+          router.replace("/login");
+          return;
+        }
+        setError(err instanceof Error ? err.message : "Failed to load documents.");
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, [router]);
 
   // Poll every 3s only while at least one document is pending or processing
   useEffect(() => {
