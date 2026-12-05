@@ -1,7 +1,7 @@
 import uuid
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -9,6 +9,7 @@ from app.api.v1.auth import get_current_user
 from app.core.database import get_db
 from app.db.models import Document, User
 from app.schemas.documents import DocumentResponse
+from app.services.ingestion import process_document_ingestion
 from app.services.storage import (
     StorageError,
     StorageNotConfiguredError,
@@ -80,6 +81,7 @@ def _get_owned_document(
 
 @router.post("/upload", response_model=DocumentResponse, status_code=status.HTTP_202_ACCEPTED)
 async def upload_document(
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -149,6 +151,7 @@ async def upload_document(
             detail="Failed to save document metadata.",
         ) from exc
 
+    background_tasks.add_task(process_document_ingestion, doc.id, current_user.id)
     return doc
 
 

@@ -17,6 +17,10 @@ def client(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     monkeypatch.setattr(settings, "jwt_secret_key", "test-only-secret-key-at-least-32-bytes")
     monkeypatch.setattr(settings, "storage_backend", "local")
     monkeypatch.setattr(settings, "local_storage_dir", str(tmp_path))
+    monkeypatch.setattr(
+        "app.api.v1.documents.process_document_ingestion",
+        lambda *args, **kwargs: None,
+    )
 
     engine = create_engine(
         "sqlite+pysqlite:///:memory:",
