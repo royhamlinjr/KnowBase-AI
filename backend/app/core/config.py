@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     gemini_api_key: str | None = None
     embedding_model: str = "gemini-embedding-001"
     embedding_dimensions: int = 768
-    generation_model: str = "gemini-2.5-flash"
+    generation_model: str = "gemini-3.5-flash-lite"
     rag_top_k: int = 5
     rag_max_cosine_distance: float = 0.65
 
