@@ -28,3 +28,13 @@ class MessageResponse(BaseModel):
     content: str
     sources: list[dict[str, Any]] | None
     created_at: datetime
+
+
+class AskRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+    document_ids: list[uuid.UUID] | None = None
+
+
+class AskResponse(BaseModel):
+    user_message: MessageResponse
+    assistant_message: MessageResponse
