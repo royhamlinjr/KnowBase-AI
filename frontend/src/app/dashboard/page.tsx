@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -72,8 +73,19 @@ export default function DashboardPage() {
           </button>
         </div>
 
-        <div className="mt-6 rounded-xl border border-dashed border-zinc-300 bg-white p-6 text-sm text-zinc-600">
-          Your protected workspace is ready. Document upload and AI Q&amp;A will be added in upcoming steps.
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-6 shadow-xs">
+          <div>
+            <h2 className="text-base font-semibold text-zinc-900">Document Library</h2>
+            <p className="mt-1 text-sm text-zinc-600">
+              Upload PDF, DOCX, or TXT files and track ingestion status.
+            </p>
+          </div>
+          <Link
+            href="/documents"
+            className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800"
+          >
+            Open Documents
+          </Link>
         </div>
       </PageContainer>
     </main>

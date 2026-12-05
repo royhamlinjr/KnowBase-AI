@@ -63,6 +63,10 @@ async function request<T>(
     throw new ApiError(message, res.status);
   }
 
+  if (res.status === 204) {
+    return undefined as T;
+  }
+
   return (await res.json()) as T;
 }
 
@@ -89,4 +93,77 @@ export function loginUser(payload: {
 
 export function getCurrentUser(): Promise<User> {
   return request<User>("/api/v1/auth/me", { method: "GET" }, true);
+}
+
+export type DocumentStatus = "pending" | "processing" | "completed" | "failed";
+
+export type DocumentItem = {
+  id: string;
+  user_id: string;
+  filename: string;
+  file_type: string;
+  file_size: number;
+  storage_key: string;
+  status: DocumentStatus;
+  error_message: string | null;
+  page_count: number | null;
+  created_at: string;
+};
+
+export function listDocuments(): Promise<DocumentItem[]> {
+  return request<DocumentItem[]>("/api/v1/documents", { method: "GET" }, true);
+}
+
+export function deleteDocument(documentId: string): Promise<void> {
+  return request<void>(`/api/v1/documents/${documentId}`, { method: "DELETE" }, true);
+}
+
+export function uploadDocumentWithProgress(
+  file: File,
+  onProgress?: (percent: number) => void
+): Promise<DocumentItem> {
+  return new Promise((resolve, reject) => {
+    const token = getToken();
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API_BASE_URL}/api/v1/documents/upload`);
+    if (token) {
+      xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    }
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && onProgress) {
+        onProgress(Math.round((event.loaded / event.total) * 100));
+      }
+    };
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          resolve(JSON.parse(xhr.responseText) as DocumentItem);
+        } catch {
+          reject(new ApiError("Invalid response from server.", xhr.status));
+        }
+        return;
+      }
+
+      let message = `Upload failed (${xhr.status})`;
+      try {
+        const data = JSON.parse(xhr.responseText) as { detail?: string };
+        if (typeof data.detail === "string") {
+          message = data.detail;
+        }
+      } catch {
+        // Keep generic message
+      }
+      reject(new ApiError(message, xhr.status));
+    };
+
+    xhr.onerror = () => {
+      reject(new ApiError("Unable to reach the server. Please try again.", 0));
+    };
+
+    const formData = new FormData();
+    formData.append("file", file);
+    xhr.send(formData);
+  });
 }
