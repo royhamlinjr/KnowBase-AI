@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 60
 
+    storage_backend: str = "local"
+    local_storage_dir: str = ".local_storage"
+
     r2_endpoint_url: str | None = None
     r2_bucket_name: str | None = None
     r2_access_key_id: str | None = None

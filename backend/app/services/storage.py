@@ -1,4 +1,5 @@
 import uuid
+from pathlib import Path
 
 import boto3
 from botocore.config import Config
@@ -8,11 +9,11 @@ from app.core.config import settings
 
 
 class StorageNotConfiguredError(RuntimeError):
-    """Raised when Cloudflare R2 credentials or bucket settings are missing."""
+    """Raised when the configured storage backend is missing required settings."""
 
 
 class StorageError(RuntimeError):
-    """Raised when an R2 storage operation fails."""
+    """Raised when a storage operation fails."""
 
 
 def is_r2_configured() -> bool:
@@ -27,11 +28,24 @@ def is_r2_configured() -> bool:
     )
 
 
+def _use_local_storage() -> bool:
+    return settings.storage_backend.lower() == "local"
+
+
+def _local_path(object_key: str) -> Path:
+    base = Path(settings.local_storage_dir).resolve()
+    target = (base / object_key).resolve()
+    if base not in target.parents:
+        raise ValueError("Invalid object key path.")
+    return target
+
+
 def _get_r2_client():
     if not is_r2_configured():
         raise StorageNotConfiguredError(
             "Cloudflare R2 storage is not configured. Set R2_ENDPOINT_URL, "
-            "R2_BUCKET_NAME, R2_ACCESS_KEY_ID, and R2_SECRET_ACCESS_KEY."
+            "R2_BUCKET_NAME, R2_ACCESS_KEY_ID, and R2_SECRET_ACCESS_KEY, "
+            "or set STORAGE_BACKEND=local for local development."
         )
 
     return boto3.client(
@@ -54,7 +68,13 @@ def upload_private_object(
     data: bytes,
     content_type: str,
 ) -> None:
-    """Upload bytes to the private R2 bucket."""
+    """Upload bytes to private storage (local dev folder or Cloudflare R2)."""
+    if _use_local_storage():
+        path = _local_path(object_key)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        return
+
     client = _get_r2_client()
     try:
         client.put_object(
@@ -67,8 +87,30 @@ def upload_private_object(
         raise StorageError("Failed to upload object to private storage.") from exc
 
 
+def download_private_object(object_key: str) -> bytes:
+    """Download bytes from private storage."""
+    if _use_local_storage():
+        path = _local_path(object_key)
+        if not path.is_file():
+            raise StorageError("Object not found in local private storage.")
+        return path.read_bytes()
+
+    client = _get_r2_client()
+    try:
+        response = client.get_object(Bucket=settings.r2_bucket_name, Key=object_key)
+        return response["Body"].read()
+    except (BotoCoreError, ClientError) as exc:
+        raise StorageError("Failed to download object from private storage.") from exc
+
+
 def delete_private_object(object_key: str) -> None:
-    """Delete an object from the private R2 bucket."""
+    """Delete an object from private storage."""
+    if _use_local_storage():
+        path = _local_path(object_key)
+        if path.is_file():
+            path.unlink()
+        return
+
     client = _get_r2_client()
     try:
         client.delete_object(
@@ -83,9 +125,14 @@ def generate_presigned_download_url(
     object_key: str,
     expires_in_seconds: int = 300,
 ) -> str:
-    """Generate a short-lived signed download URL (default 5 minutes)."""
+    """Generate a short-lived signed download URL for R2 (not used in local mode)."""
     if expires_in_seconds <= 0 or expires_in_seconds > 3600:
         raise ValueError("expires_in_seconds must be between 1 and 3600.")
+
+    if _use_local_storage():
+        raise StorageNotConfiguredError(
+            "Presigned URLs require STORAGE_BACKEND=r2."
+        )
 
     client = _get_r2_client()
     try:

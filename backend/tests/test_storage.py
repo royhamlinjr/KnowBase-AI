@@ -1,4 +1,5 @@
 import uuid
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
@@ -14,7 +15,33 @@ def test_build_object_key() -> None:
     assert key == "users/11111111-1111-1111-1111-111111111111/22222222-2222-2222-2222-222222222222/original"
 
 
-def test_storage_raises_when_unconfigured(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_local_storage_upload_download_delete(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(settings, "storage_backend", "local")
+    monkeypatch.setattr(settings, "local_storage_dir", str(tmp_path))
+
+    key = "users/u1/d1/original"
+    storage.upload_private_object(key, b"local-file-bytes", "text/plain")
+    assert storage.download_private_object(key) == b"local-file-bytes"
+
+    storage.delete_private_object(key)
+    with pytest.raises(storage.StorageError):
+        storage.download_private_object(key)
+
+
+def test_local_storage_rejects_path_traversal(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(settings, "storage_backend", "local")
+    monkeypatch.setattr(settings, "local_storage_dir", str(tmp_path))
+
+    with pytest.raises(ValueError):
+        storage.upload_private_object("../../outside", b"bad", "text/plain")
+
+
+def test_r2_raises_when_unconfigured(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "storage_backend", "r2")
     monkeypatch.setattr(settings, "r2_endpoint_url", None)
     monkeypatch.setattr(settings, "r2_bucket_name", None)
     monkeypatch.setattr(settings, "r2_access_key_id", None)
@@ -25,7 +52,8 @@ def test_storage_raises_when_unconfigured(monkeypatch: pytest.MonkeyPatch) -> No
         storage.upload_private_object("users/u/d/original", b"hello", "text/plain")
 
 
-def test_upload_delete_and_presign(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_r2_upload_delete_and_presign(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "storage_backend", "r2")
     monkeypatch.setattr(settings, "r2_endpoint_url", "https://example.r2.cloudflarestorage.com")
     monkeypatch.setattr(settings, "r2_bucket_name", "knowbase-private-docs")
     monkeypatch.setattr(settings, "r2_access_key_id", "test-key")
