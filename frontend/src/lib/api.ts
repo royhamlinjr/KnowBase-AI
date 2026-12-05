@@ -167,3 +167,75 @@ export function uploadDocumentWithProgress(
     xhr.send(formData);
   });
 }
+
+export type Citation = {
+  document_id: string;
+  filename: string;
+  page_number: number | null;
+  section_title: string | null;
+  location_label: string;
+  snippet: string;
+};
+
+export type ConversationItem = {
+  id: string;
+  user_id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type MessageItem = {
+  id: string;
+  conversation_id: string;
+  role: "user" | "assistant";
+  content: string;
+  sources: Citation[] | null;
+  created_at: string;
+};
+
+export type AskResponse = {
+  user_message: MessageItem;
+  assistant_message: MessageItem;
+};
+
+export function listConversations(): Promise<ConversationItem[]> {
+  return request<ConversationItem[]>("/api/v1/conversations", { method: "GET" }, true);
+}
+
+export function createConversation(title?: string): Promise<ConversationItem> {
+  return request<ConversationItem>(
+    "/api/v1/conversations",
+    {
+      method: "POST",
+      body: JSON.stringify(title ? { title } : {}),
+    },
+    true
+  );
+}
+
+export function deleteConversation(conversationId: string): Promise<void> {
+  return request<void>(`/api/v1/conversations/${conversationId}`, { method: "DELETE" }, true);
+}
+
+export function listConversationMessages(conversationId: string): Promise<MessageItem[]> {
+  return request<MessageItem[]>(
+    `/api/v1/conversations/${conversationId}/messages`,
+    { method: "GET" },
+    true
+  );
+}
+
+export function askInConversation(
+  conversationId: string,
+  question: string
+): Promise<AskResponse> {
+  return request<AskResponse>(
+    `/api/v1/conversations/${conversationId}/ask`,
+    {
+      method: "POST",
+      body: JSON.stringify({ question }),
+    },
+    true
+  );
+}

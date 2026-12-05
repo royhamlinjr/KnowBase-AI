@@ -80,12 +80,20 @@ export default function DashboardPage() {
               Upload PDF, DOCX, or TXT files and track ingestion status.
             </p>
           </div>
-          <Link
-            href="/documents"
-            className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800"
-          >
-            Open Documents
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/documents"
+              className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-100"
+            >
+              Open Documents
+            </Link>
+            <Link
+              href="/chat"
+              className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800"
+            >
+              Open Chat
+            </Link>
+          </div>
         </div>
       </PageContainer>
     </main>
