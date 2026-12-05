@@ -29,7 +29,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <a href="/" className="text-base font-semibold tracking-tight text-zinc-900">
               KnowBase AI
             </a>
-            <nav className="flex items-center gap-4 text-sm font-medium text-zinc-600">
+            <nav aria-label="Main navigation" className="flex flex-wrap items-center gap-3 text-sm font-medium text-zinc-600">
+              <a href="/dashboard" className="hover:text-zinc-900">
+                Dashboard
+              </a>
+              <a href="/documents" className="hover:text-zinc-900">
+                Documents
+              </a>
+              <a href="/chat" className="hover:text-zinc-900">
+                Chat
+              </a>
               <a href="/login" className="hover:text-zinc-900">
                 Log in
               </a>

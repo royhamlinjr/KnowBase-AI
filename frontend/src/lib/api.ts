@@ -239,3 +239,15 @@ export function askInConversation(
     true
   );
 }
+
+export type DashboardStats = {
+  total_documents: number;
+  processed_documents: number;
+  total_conversations: number;
+  recent_documents: DocumentItem[];
+  recent_conversations: ConversationItem[];
+};
+
+export function getDashboardStats(): Promise<DashboardStats> {
+  return request<DashboardStats>("/api/v1/dashboard/stats", { method: "GET" }, true);
+}
