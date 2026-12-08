@@ -6,9 +6,21 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import settings
 
+def _normalized_database_url(url: str | None) -> str | None:
+    if not url:
+        return None
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url[len("postgres://") :]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url[len("postgresql://") :]
+    return url
+
+
+_db_url = _normalized_database_url(settings.database_url)
+
 engine: Engine | None = (
-    create_engine(settings.database_url, pool_pre_ping=True)
-    if settings.database_url
+    create_engine(_db_url, pool_pre_ping=True)
+    if _db_url
     else None
 )
 
