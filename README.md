@@ -51,11 +51,20 @@ Searching through large collections of personal or organizational documents with
 
 ## Screenshots
 
-- `docs/screenshots/home.png` — Authenticated Claude-inspired Home workspace
-- `docs/screenshots/dashboard.png` — Knowledge base dashboard (Light & Dark modes)
-- `docs/screenshots/documents.png` — Document library with upload progress & status badges
-- `docs/screenshots/chat-citations.png` — AI chat workspace with expandable source citations
-- `docs/screenshots/auth.png` — registration screen
+### Home Workspace
+![Home Workspace](docs/screenshots/home.png)
+
+### Dashboard (Light & Dark Modes)
+![Dashboard](docs/screenshots/dashboard.png)
+
+### Document Library
+![Document Library](docs/screenshots/documents.png)
+
+### AI Chat & Citations
+![AI Chat and Citations](docs/screenshots/chat-citations.png)
+
+### Registration & Login
+![Registration Screen](docs/screenshots/auth.png)
 
 ---
 
