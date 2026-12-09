@@ -51,13 +51,11 @@ Searching through large collections of personal or organizational documents with
 
 ## Screenshots
 
-Screenshots are not yet included in the repository. To add them, place PNG/WebP captures in `docs/screenshots/` with the following suggested names:
-
 - `docs/screenshots/home.png` — Authenticated Claude-inspired Home workspace
 - `docs/screenshots/dashboard.png` — Knowledge base dashboard (Light & Dark modes)
 - `docs/screenshots/documents.png` — Document library with upload progress & status badges
 - `docs/screenshots/chat-citations.png` — AI chat workspace with expandable source citations
-- `docs/screenshots/auth.png` — Login and registration screens
+- `docs/screenshots/auth.png` — registration screen
 
 ---
 
