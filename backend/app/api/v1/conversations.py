@@ -179,6 +179,13 @@ def ask_in_conversation(
         content=answer_text,
         sources=[asdict(c) for c in citations],
     )
+    if conv.title == "New Conversation":
+        compact = " ".join(question.split())
+        if len(compact) <= 50:
+            conv.title = compact
+        else:
+            trimmed = compact[:50].rsplit(" ", 1)[0].strip()
+            conv.title = f"{trimmed or compact[:50]}..."
     conv.updated_at = utc_now()
 
     db.add_all([user_msg, assistant_msg])

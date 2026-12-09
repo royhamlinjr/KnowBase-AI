@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 
+import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -59,9 +60,7 @@ export default function RegisterPage() {
 
       <Card className="w-full max-w-md p-6 sm:p-8">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[var(--accent-primary)] to-[var(--accent-secondary)] text-sm font-bold text-white">
-            K
-          </span>
+          <Logo size={30} />
           <span className="text-base font-semibold tracking-tight">KnowBase AI</span>
         </div>
 

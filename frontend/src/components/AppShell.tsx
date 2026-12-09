@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ReactNode, useState } from "react";
 
 import { clearToken } from "@/lib/auth";
+import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 
 type AppShellProps = {
@@ -15,6 +16,7 @@ type AppShellProps = {
 };
 
 const NAV_ITEMS = [
+  { href: "/home", label: "Home" },
   { href: "/dashboard", label: "Dashboard" },
   { href: "/documents", label: "Documents" },
   { href: "/chat", label: "AI Assistant" },
@@ -39,12 +41,10 @@ export function AppShell({
     <div className="flex h-full flex-col justify-between p-4">
       <div>
         <Link
-          href="/dashboard"
+          href="/home"
           className="flex items-center gap-2.5 px-2 py-1.5 text-base font-semibold tracking-tight text-[var(--text-primary)]"
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[var(--accent-primary)] to-[var(--accent-secondary)] text-xs font-bold text-white">
-            K
-          </span>
+          <Logo size={28} />
           <span>KnowBase AI</span>
         </Link>
 

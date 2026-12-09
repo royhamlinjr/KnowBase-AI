@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { Logo } from "@/components/Logo";
 import { PageContainer } from "@/components/PageContainer";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Card } from "@/components/ui/Card";
@@ -28,9 +29,7 @@ export default function Home() {
       <header className="border-b border-[var(--border-color)] bg-[var(--bg-card)]/90 backdrop-blur-sm">
         <PageContainer className="flex h-14 items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5 text-base font-semibold tracking-tight">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[var(--accent-primary)] to-[var(--accent-secondary)] text-xs font-bold text-white">
-              K
-            </span>
+            <Logo size={28} />
             <span>KnowBase AI</span>
           </Link>
           <div className="flex items-center gap-2.5">

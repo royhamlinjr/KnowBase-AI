@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { FormEvent, Suspense, useCallback, useEffect, useRef, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/Button";
@@ -20,18 +20,32 @@ import {
 } from "@/lib/api";
 import { clearToken, getToken } from "@/lib/auth";
 
+function deduplicateSources(sources: Citation[]): Citation[] {
+  const seen = new Set<string>();
+  const unique: Citation[] = [];
+  for (const src of sources) {
+    const key = `${src.document_id}::${src.location_label}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(src);
+    }
+  }
+  return unique;
+}
+
 function CitationBadges({ sources }: { sources: Citation[] }) {
   const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
+  const uniqueSources = deduplicateSources(sources);
 
-  if (sources.length === 0) return null;
+  if (uniqueSources.length === 0) return null;
 
   return (
     <div className="mt-3 border-t border-[var(--border-color)] pt-2.5">
       <div className="text-xs font-medium text-[var(--text-secondary)]">Sources</div>
       <div className="mt-1.5 flex flex-wrap gap-1.5">
-        {sources.map((src, idx) => (
+        {uniqueSources.map((src, idx) => (
           <button
-            key={`${src.document_id}-${src.location_label}-${idx}`}
+            key={`${src.document_id}-${src.location_label}`}
             type="button"
             onClick={() => setExpandedIdx(expandedIdx === idx ? null : idx)}
             className="rounded-md border border-[var(--border-color)] bg-[var(--bg-secondary)] px-2.5 py-1 text-left text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]/50"
@@ -41,13 +55,13 @@ function CitationBadges({ sources }: { sources: Citation[] }) {
           </button>
         ))}
       </div>
-      {expandedIdx !== null && sources[expandedIdx] && (
+      {expandedIdx !== null && uniqueSources[expandedIdx] && (
         <div className="mt-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] p-3 text-xs text-[var(--text-primary)]">
           <div className="font-medium">
-            {sources[expandedIdx].filename} ({sources[expandedIdx].location_label})
+            {uniqueSources[expandedIdx].filename} ({uniqueSources[expandedIdx].location_label})
           </div>
           <p className="mt-1 italic text-[var(--text-secondary)]">
-            &ldquo;{sources[expandedIdx].snippet}&rdquo;
+            &ldquo;{uniqueSources[expandedIdx].snippet}&rdquo;
           </p>
         </div>
       )}
@@ -55,8 +69,13 @@ function CitationBadges({ sources }: { sources: Citation[] }) {
   );
 }
 
-export default function ChatPage() {
+function ChatWorkspace() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialQuery = searchParams.get("q");
+  const initialHandledRef = useRef(false);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<MessageItem[]>([]);
@@ -97,6 +116,40 @@ export default function ChatPage() {
     [handleAuthError]
   );
 
+  const sendQuestion = useCallback(
+    async (rawQuestion: string, targetConvId: string | null) => {
+      const trimmed = rawQuestion.trim();
+      if (!trimmed) return;
+
+      setError(null);
+      setSending(true);
+      try {
+        let convId = targetConvId;
+        if (!convId) {
+          const created = await createConversation();
+          setConversations((prev) => [created, ...prev]);
+          setActiveId(created.id);
+          convId = created.id;
+        }
+
+        const res = await askInConversation(convId, trimmed);
+        setMessages((prev) => [...prev, res.user_message, res.assistant_message]);
+        setQuestion("");
+
+        // Refresh conversation list so auto-generated title appears immediately
+        const updatedList = await listConversations();
+        setConversations(updatedList);
+      } catch (err: unknown) {
+        if (!handleAuthError(err)) {
+          setError(err instanceof Error ? err.message : "Failed to get an answer.");
+        }
+      } finally {
+        setSending(false);
+      }
+    },
+    [handleAuthError]
+  );
+
   useEffect(() => {
     if (!getToken()) {
       router.replace("/login");
@@ -106,6 +159,12 @@ export default function ChatPage() {
     listConversations()
       .then((items) => {
         setConversations(items);
+        if (initialQuery && !initialHandledRef.current) {
+          initialHandledRef.current = true;
+          sendQuestion(initialQuery, null);
+          router.replace("/chat");
+          return;
+        }
         if (items.length > 0) {
           setActiveId(items[0].id);
           loadMessages(items[0].id);
@@ -117,7 +176,11 @@ export default function ChatPage() {
         }
       })
       .finally(() => setLoadingList(false));
-  }, [handleAuthError, loadMessages, router]);
+  }, [handleAuthError, initialQuery, loadMessages, router, sendQuestion]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, sending]);
 
   async function handleNewConversation() {
     setError(null);
@@ -159,40 +222,16 @@ export default function ChatPage() {
   async function handleAsk(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (sending) return;
-
-    const trimmed = question.trim();
-    if (!trimmed) return;
-
-    setError(null);
-    setSending(true);
-    try {
-      let targetId = activeId;
-      if (!targetId) {
-        const created = await createConversation(trimmed.slice(0, 60));
-        setConversations((prev) => [created, ...prev]);
-        setActiveId(created.id);
-        targetId = created.id;
-      }
-
-      const res = await askInConversation(targetId, trimmed);
-      setMessages((prev) => [...prev, res.user_message, res.assistant_message]);
-      setQuestion("");
-    } catch (err: unknown) {
-      if (!handleAuthError(err)) {
-        setError(err instanceof Error ? err.message : "Failed to get an answer.");
-      }
-    } finally {
-      setSending(false);
-    }
+    await sendQuestion(question, activeId);
   }
 
   return (
     <AppShell title="AI Assistant">
-      <div className="mx-auto max-w-6xl space-y-4">
+      <div className="mx-auto flex max-w-6xl flex-col gap-4 lg:h-[calc(100vh-6.5rem)]">
         {error && (
           <div
             role="alert"
-            className="rounded-lg border border-[var(--error)]/30 bg-[var(--error)]/10 px-3 py-2 text-sm text-[var(--error)]"
+            className="shrink-0 rounded-lg border border-[var(--error)]/30 bg-[var(--error)]/10 px-3 py-2 text-sm text-[var(--error)]"
           >
             {error}
           </div>
@@ -201,14 +240,14 @@ export default function ChatPage() {
         {loadingList ? (
           <p className="text-sm text-[var(--text-secondary)]">Loading conversations...</p>
         ) : (
-          <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
-            {/* Conversation History */}
-            <Card className="p-4">
-              <Button type="button" onClick={handleNewConversation} className="w-full">
+          <div className="grid min-h-0 flex-1 gap-6 lg:grid-cols-[260px_1fr]">
+            {/* Sticky Conversation History */}
+            <Card className="flex min-h-0 flex-col p-4">
+              <Button type="button" onClick={handleNewConversation} className="w-full shrink-0">
                 + New Conversation
               </Button>
 
-              <div className="mt-4 space-y-1.5">
+              <div className="mt-4 flex-1 space-y-1.5 overflow-y-auto pr-1">
                 {conversations.length === 0 ? (
                   <p className="text-xs text-[var(--text-secondary)]">
                     No conversations yet.
@@ -271,8 +310,8 @@ export default function ChatPage() {
               </div>
             </Card>
 
-            {/* Chat Panel */}
-            <Card className="flex min-h-[520px] flex-col p-4 sm:p-5">
+            {/* Independent Scrolling Chat Panel */}
+            <Card className="flex min-h-[480px] flex-col p-4 sm:p-5 lg:min-h-0">
               <div className="flex-1 space-y-4 overflow-y-auto pr-1">
                 {loadingMessages ? (
                   <p className="text-sm text-[var(--text-secondary)]">Loading messages...</p>
@@ -305,11 +344,12 @@ export default function ChatPage() {
                     Searching your documents and generating a cited answer...
                   </div>
                 )}
+                <div ref={messagesEndRef} />
               </div>
 
               <form
                 onSubmit={handleAsk}
-                className="mt-4 flex gap-2 border-t border-[var(--border-color)] pt-4"
+                className="mt-4 flex shrink-0 gap-2 border-t border-[var(--border-color)] pt-4"
               >
                 <Input
                   type="text"
@@ -327,5 +367,19 @@ export default function ChatPage() {
         )}
       </div>
     </AppShell>
+  );
+}
+
+export default function ChatPage() {
+  return (
+    <Suspense
+      fallback={
+        <AppShell title="AI Assistant">
+          <p className="text-sm text-[var(--text-secondary)]">Loading chat...</p>
+        </AppShell>
+      }
+    >
+      <ChatWorkspace />
+    </Suspense>
   );
 }
