@@ -17,6 +17,12 @@ class Settings(BaseSettings):
     storage_backend: str = "local"
     local_storage_dir: str = ".local_storage"
 
+    s3_endpoint_url: str | None = None
+    s3_bucket_name: str | None = None
+    s3_access_key_id: str | None = None
+    s3_secret_access_key: str | None = None
+    s3_region: str = "us-east-1"
+
     r2_endpoint_url: str | None = None
     r2_bucket_name: str | None = None
     r2_access_key_id: str | None = None

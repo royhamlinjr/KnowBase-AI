@@ -16,16 +16,20 @@ class StorageError(RuntimeError):
     """Raised when a storage operation fails."""
 
 
-def is_r2_configured() -> bool:
-    """Return True when all required Cloudflare R2 settings are present."""
-    return all(
-        [
-            settings.r2_endpoint_url,
-            settings.r2_bucket_name,
-            settings.r2_access_key_id,
-            settings.r2_secret_access_key,
-        ]
+def _s3_settings() -> tuple[str | None, str | None, str | None, str | None, str]:
+    return (
+        settings.s3_endpoint_url or settings.r2_endpoint_url,
+        settings.s3_bucket_name or settings.r2_bucket_name,
+        settings.s3_access_key_id or settings.r2_access_key_id,
+        settings.s3_secret_access_key or settings.r2_secret_access_key,
+        settings.s3_region if settings.s3_endpoint_url else settings.r2_region,
     )
+
+
+def is_r2_configured() -> bool:
+    """Return True when all required S3-compatible storage settings are present."""
+    endpoint, bucket, key_id, secret, _ = _s3_settings()
+    return all([endpoint, bucket, key_id, secret])
 
 
 def _use_local_storage() -> bool:
@@ -41,19 +45,20 @@ def _local_path(object_key: str) -> Path:
 
 
 def _get_r2_client():
-    if not is_r2_configured():
+    endpoint, bucket, key_id, secret, region = _s3_settings()
+    if not all([endpoint, bucket, key_id, secret]):
         raise StorageNotConfiguredError(
-            "Cloudflare R2 storage is not configured. Set R2_ENDPOINT_URL, "
-            "R2_BUCKET_NAME, R2_ACCESS_KEY_ID, and R2_SECRET_ACCESS_KEY, "
+            "S3-compatible storage is not configured. Set S3_ENDPOINT_URL, "
+            "S3_BUCKET_NAME, S3_ACCESS_KEY_ID, and S3_SECRET_ACCESS_KEY, "
             "or set STORAGE_BACKEND=local for local development."
         )
 
     return boto3.client(
         "s3",
-        endpoint_url=settings.r2_endpoint_url,
-        aws_access_key_id=settings.r2_access_key_id,
-        aws_secret_access_key=settings.r2_secret_access_key,
-        region_name=settings.r2_region,
+        endpoint_url=endpoint,
+        aws_access_key_id=key_id,
+        aws_secret_access_key=secret,
+        region_name=region,
         config=Config(signature_version="s3v4"),
     )
 

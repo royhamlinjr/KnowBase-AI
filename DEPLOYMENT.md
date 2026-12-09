@@ -1,42 +1,52 @@
 # KnowBase AI — Production Deployment Guide
 
-Deploy in this exact order: **Neon PostgreSQL → Cloudflare R2 → Render (Backend) → Vercel (Frontend)**.
+Deploy in this exact order: **GitHub → Neon PostgreSQL → Supabase Storage → Render (Backend) → Vercel (Frontend)**.
 
 ---
 
-## 1. Neon PostgreSQL + `pgvector`
-1. Create a Neon project at [neon.tech](https://neon.tech) and copy the connection string.
-2. Ensure `pgvector` is enabled and all Alembic migrations (`0001` through `0005`) are applied:
+## 1. Push Code to GitHub
+1. Create a new **private** repository on [github.com](https://github.com/new) (e.g., `knowbase-ai`).
+2. Push your local `main` branch:
    ```powershell
-   cd backend
-   .\.venv\Scripts\python.exe -m alembic upgrade head
+   cd "c:\Users\ADMIN\Desktop\KnowBase AI"
+   git remote add origin https://github.com/<your-username>/knowbase-ai.git
+   git branch -M main
+   git push -u origin main
+   ```
+
+---
+
+## 2. Neon PostgreSQL + `pgvector`
+1. Your Neon database already has `pgvector` enabled and migrations `0001`–`0005` applied.
+2. Confirm anytime from `backend/`:
+   ```powershell
    .\.venv\Scripts\python.exe -m alembic current
    ```
-   Expected output: `0005_create_conversations (head)`.
 
 ---
 
-## 2. Private Cloudflare R2 Storage
-> **Important (Render Filesystem Limitation):** Render's local disk is **ephemeral**—any files saved to `.local_storage` are lost on every redeploy or restart. Production **must** use `STORAGE_BACKEND=r2` (or another S3-compatible object store).
->
-> **Note:** Cloudflare R2 offers a free tier (10 GB/month, 0 egress), but Cloudflare requires a payment method on file to activate R2 and unlock **Create bucket**.
+## 3. Private Supabase Storage (Free Tier, No Credit Card)
+> **Why:** Render's local disk is **ephemeral**—files saved to `.local_storage` are wiped on every redeploy/restart.
 
-1. In Cloudflare Dashboard → **R2 Object Storage**, create a private bucket (e.g., `knowbase-private-docs`) with **Public access disabled**.
-2. Go to **Manage R2 API Tokens → Create API token** with **Object Read & Write** scoped to `knowbase-private-docs`.
-3. Save `R2_ENDPOINT_URL`, `R2_BUCKET_NAME`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_REGION=auto`.
+1. Go to [supabase.com](https://supabase.com), sign in, and create a free project (e.g., `knowbase-ai`).
+2. In the left sidebar, open **Storage** → **New bucket**:
+   - Name: `knowbase-private-docs`
+   - Leave **Public bucket** **OFF** (private).
+3. Go to **Project Settings → Storage** → **S3 Access Keys** → **New access key**:
+   - Copy the **Access Key ID**, **Secret Access Key**, **S3 Endpoint URL** (`https://<project_ref>.supabase.co/storage/v1/s3`), and **Region** (e.g., `us-east-1`).
 
 ---
 
-## 3. Render (FastAPI Backend)
-1. Create a **New Web Service** connected to this GitHub repository.
+## 4. Render (FastAPI Backend)
+1. Go to [render.com](https://render.com) → **New + → Web Service** → connect your `knowbase-ai` GitHub repo.
 2. Configure:
    - **Root Directory:** `backend`
    - **Runtime:** Python 3
    - **Build Command:** `pip install -r requirements.txt`
    - **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-3. Set **Environment Variables** in Render (never commit `.env`):
+3. Add **Environment Variables** in Render:
    - `ENVIRONMENT=production`
-   - `DATABASE_URL=postgresql+psycopg://<user>:<pass>@<neon-host>/<db>?sslmode=require`
+   - `DATABASE_URL=<your-neon-postgresql-url>`
    - `JWT_SECRET_KEY=<generate-new-64-char-hex-secret>`
    - `JWT_ALGORITHM=HS256`
    - `JWT_EXPIRE_MINUTES=60`
@@ -44,43 +54,22 @@ Deploy in this exact order: **Neon PostgreSQL → Cloudflare R2 → Render (Back
    - `EMBEDDING_MODEL=gemini-embedding-001`
    - `EMBEDDING_DIMENSIONS=768`
    - `GENERATION_MODEL=gemini-3.5-flash-lite`
-   - `STORAGE_BACKEND=r2`
-   - `R2_ENDPOINT_URL=https://<account_id>.r2.cloudflarestorage.com`
-   - `R2_BUCKET_NAME=knowbase-private-docs`
-   - `R2_ACCESS_KEY_ID=<your-r2-access-key>`
-   - `R2_SECRET_ACCESS_KEY=<your-r2-secret-key>`
-   - `R2_REGION=auto`
-   - `FRONTEND_URL=https://<your-vercel-domain>.vercel.app` *(set/update after Step 4)*
-4. Verify `GET https://<your-render-service>.onrender.com/health` returns `{"status":"ok","service":"KnowBase AI","database":"connected"}`.
+   - `STORAGE_BACKEND=s3`
+   - `S3_ENDPOINT_URL=https://<project_ref>.supabase.co/storage/v1/s3`
+   - `S3_BUCKET_NAME=knowbase-private-docs`
+   - `S3_ACCESS_KEY_ID=<your-supabase-s3-access-key-id>`
+   - `S3_SECRET_ACCESS_KEY=<your-supabase-s3-secret-access-key>`
+   - `S3_REGION=us-east-1`
+   - `FRONTEND_URL=https://<your-vercel-app>.vercel.app` *(update after Step 5)*
+4. Deploy and verify `https://<your-render-service>.onrender.com/health` returns `{"status":"ok","service":"KnowBase AI","database":"connected"}`.
 
 ---
 
-## 4. Vercel (Next.js Frontend)
-1. Import the same GitHub repository in [vercel.com](https://vercel.com).
+## 5. Vercel (Next.js Frontend)
+1. Go to [vercel.com](https://vercel.com) → **Add New → Project** → import `knowbase-ai`.
 2. Configure:
    - **Root Directory:** `frontend`
    - **Framework Preset:** Next.js
-3. Set **Environment Variables**:
-   - `NEXT_PUBLIC_API_URL=https://<your-render-service>.onrender.com` *(no trailing slash; never put backend secrets in `NEXT_PUBLIC_*`)*
-4. Deploy, then copy your live `https://<your-app>.vercel.app` URL into Render's `FRONTEND_URL` environment variable so CORS allows your production frontend.
-
----
-
-## 5. Production Verification Checklist
-- [ ] `GET /health` returns `database: "connected"`
-- [ ] Register a new user & log in (redirects to `/home`)
-- [ ] Upload a `.pdf` or `.txt` document on `/documents` (`pending` → `processing` → `completed`)
-- [ ] Verify document listing and deletion (deletes from R2 + PostgreSQL)
-- [ ] Ask a question on `/chat` and verify grounded answer + deduplicated source citations
-- [ ] Verify cross-user isolation (a second account cannot see the first account's documents or conversations)
-
----
-
-## 6. Rollback & Migration Considerations
-- **Frontend (Vercel):** Instant 1-click rollback to any previous deployment in the Vercel Dashboard.
-- **Backend (Render):** Roll back to the previous deploy in Render's **Events / Deploys** tab.
-- **Database (Alembic):** Always back up Neon (or create a Neon branch) before running new migrations. To revert one migration:
-  ```powershell
-  .\.venv\Scripts\python.exe -m alembic downgrade -1
-  ```
-- **Vector Dimension Changes:** Changing `EMBEDDING_DIMENSIONS` requires a new Alembic migration and re-embedding all existing `document_chunks`.
+3. Add **Environment Variable**:
+   - `NEXT_PUBLIC_API_URL=https://<your-render-service>.onrender.com` *(no trailing slash)*
+4. Deploy, then copy your `https://<your-vercel-app>.vercel.app` URL back into Render's `FRONTEND_URL` environment variable.
